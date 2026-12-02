@@ -33,7 +33,7 @@
 
   <section id="v-signup">
     <h1>One Stoic thought, every morning</h1>
-    <p>A short reading from the Stoics in your inbox at 6:00 each morning, your time. Andreas approves each request, so it may take a day before the first one arrives.</p>
+    <p>A short reading from the Stoics in your inbox at 6:00 each morning, your time. A private list from Andreas for friends and family.</p>
     <form id="f-signup" novalidate>
       <label for="name">Your name</label>
       <input id="name" name="name" autocomplete="name" maxlength="80" required>
@@ -42,15 +42,16 @@
       <label for="tz">Your time zone</label>
       <select id="tz" name="tz"></select>
       <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-      <button type="submit">Ask to join</button>
+      <button type="submit">Sign up</button>
       <p class="msg err" id="signup-err" role="alert" hidden></p>
     </form>
     <p class="muted" style="margin-top:18px">One email a day. Every email has an unsubscribe link.</p>
   </section>
 
   <section id="v-done" hidden>
-    <h1>Request sent</h1>
-    <p>Thank you. Once Andreas approves it, your first reading arrives the next morning at 6:00.</p>
+    <h1>You are in</h1>
+    <p>A welcome email is on its way. Your first reading comes right after it, or at 6:00 if it is still early where you are.</p>
+    <p class="muted">Nothing in your inbox? Check the spam folder and mark it as not spam.</p>
   </section>
 
   <section id="v-unsub" hidden>
