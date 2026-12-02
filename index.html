@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Daily Stoic, by email</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#222; --muted:#777; --accent:#8a6d3b; --line:#d9d2c5; --card:#fffdf9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1916; --ink:#ece7dd; --muted:#9a9388; --accent:#c9a66b; --line:#3a352e; --card:#24211d; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; font-size:18px; line-height:1.6; }
+  main { max-width:460px; margin:0 auto; padding:12vh 24px 48px; }
+  .eyebrow { font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin:0 0 6px; }
+  h1 { font-weight:normal; font-size:32px; line-height:1.2; margin:0 0 14px; }
+  p { margin:0 0 18px; }
+  .muted { color:var(--muted); font-size:15px; }
+  form { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:22px; margin-top:26px; }
+  label { display:block; font-family:Arial,Helvetica,sans-serif; font-size:13px; color:var(--muted); margin:0 0 5px; }
+  input, select { width:100%; font:inherit; font-size:17px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin:0 0 16px; }
+  input:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  button { width:100%; font:inherit; font-size:17px; color:#fff; background:var(--accent); border:0; border-radius:6px; padding:12px; cursor:pointer; }
+  button[disabled] { opacity:.6; cursor:default; }
+  .hp { position:absolute; left:-9999px; }
+  .msg { font-family:Arial,Helvetica,sans-serif; font-size:14px; margin:14px 0 0; }
+  .err { color:#b3402e; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Friends and family</p>
+
+  <section id="v-signup">
+    <h1>One Stoic thought, every morning</h1>
+    <p>A short reading from the Stoics in your inbox at 6:00 each morning, your time. Andreas approves each request, so it may take a day before the first one arrives.</p>
+    <form id="f-signup" novalidate>
+      <label for="name">Your name</label>
+      <input id="name" name="name" autocomplete="name" maxlength="80" required>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required>
+      <label for="tz">Your time zone</label>
+      <select id="tz" name="tz"></select>
+      <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <button type="submit">Ask to join</button>
+      <p class="msg err" id="signup-err" role="alert" hidden></p>
+    </form>
+    <p class="muted" style="margin-top:18px">One email a day. Every email has an unsubscribe link.</p>
+  </section>
+
+  <section id="v-done" hidden>
+    <h1>Request sent</h1>
+    <p>Thank you. Once Andreas approves it, your first reading arrives the next morning at 6:00.</p>
+  </section>
+
+  <section id="v-approve" hidden>
+    <h1>Approve this request?</h1>
+    <p id="approve-text">This adds the person to the daily email.</p>
+    <form id="f-approve"><button type="submit">Approve</button><p class="msg err" id="approve-err" role="alert" hidden></p></form>
+  </section>
+
+  <section id="v-unsub" hidden>
+    <h1>Stop the daily email?</h1>
+    <p>You can ask to join again at any time.</p>
+    <form id="f-unsub"><button type="submit">Unsubscribe</button><p class="msg err" id="unsub-err" role="alert" hidden></p></form>
+  </section>
+
+  <section id="v-result" hidden>
+    <h1 id="result-title"></h1>
+    <p id="result-text"></p>
+  </section>
+</main>
+<script>
+const API = 'https://woezlihnqpjavgnzdmmh.supabase.co/functions/v1/stoic';
+const $ = (id) => document.getElementById(id);
+const show = (id) => ['v-signup','v-done','v-approve','v-unsub','v-result'].forEach((v) => { $(v).hidden = v !== id; });
+const result = (title, text) => { $('result-title').textContent = title; $('result-text').textContent = text; show('v-result'); };
+async function call(body) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let data = {}; try { data = await r.json(); } catch (e) {}
+  return { status: r.status, data };
+}
+function wire(formId, errId, fn) {
+  $(formId).addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = ev.target.querySelector('button'); const err = $(errId);
+    err.hidden = true; btn.disabled = true;
+    try { const msg = await fn(); if (msg) { err.textContent = msg; err.hidden = false; } }
+    catch (e) { err.textContent = 'Could not reach the server. Check your connection and try again.'; err.hidden = false; }
+    btn.disabled = false;
+  });
+}
+
+// time zones
+const myTz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'UTC';
+let zones = []; try { zones = Intl.supportedValuesOf('timeZone'); } catch (e) {}
+if (!zones.includes(myTz)) zones.unshift(myTz);
+for (const z of zones) { const o = document.createElement('option'); o.value = z; o.textContent = z.replace(/_/g, ' '); if (z === myTz) o.selected = true; $('tz').appendChild(o); }
+
+wire('f-signup', 'signup-err', async () => {
+  const name = $('name').value.trim(), email = $('email').value.trim();
+  if (!name) return 'Please enter your name.';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return 'Please enter a valid email address.';
+  const { data } = await call({ action: 'signup', name, email, tz: $('tz').value, website: $('website').value });
+  if (data.ok) { show('v-done'); return; }
+  if (data.error === 'email') return 'Please enter a valid email address.';
+  if (data.error === 'name') return 'Please enter your name.';
+  if (data.error === 'busy') return 'Too many requests today. Please try again tomorrow.';
+  return 'Something went wrong. Please try again in a minute.';
+});
+
+const q = new URLSearchParams(location.search);
+if (q.get('approve')) {
+  show('v-approve');
+  wire('f-approve', 'approve-err', async () => {
+    const { data } = await call({ action: 'approve', token: q.get('approve') });
+    if (!data.ok) return 'This approval link is not valid.';
+    if (data.already) result('Already handled', data.name + ' (' + data.email + ') is ' + data.status + '.');
+    else result('Approved', data.name + ' (' + data.email + ') now gets the daily email.');
+  });
+} else if (q.get('unsubscribe')) {
+  show('v-unsub');
+  wire('f-unsub', 'unsub-err', async () => {
+    const { data } = await call({ action: 'unsubscribe', token: q.get('unsubscribe') });
+    if (!data.ok) return 'This unsubscribe link is not valid.';
+    result('Unsubscribed', 'You will not get the daily email any more.');
+  });
+}
+</script>
+</body>
+</html>
