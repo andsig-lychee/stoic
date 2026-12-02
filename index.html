@@ -53,12 +53,6 @@
     <p>Thank you. Once Andreas approves it, your first reading arrives the next morning at 6:00.</p>
   </section>
 
-  <section id="v-approve" hidden>
-    <h1>Approve this request?</h1>
-    <p id="approve-text">This adds the person to the daily email.</p>
-    <form id="f-approve"><button type="submit">Approve</button><p class="msg err" id="approve-err" role="alert" hidden></p></form>
-  </section>
-
   <section id="v-unsub" hidden>
     <h1>Stop the daily email?</h1>
     <p>You can ask to join again at any time.</p>
@@ -73,7 +67,7 @@
 <script>
 const API = 'https://woezlihnqpjavgnzdmmh.supabase.co/functions/v1/stoic';
 const $ = (id) => document.getElementById(id);
-const show = (id) => ['v-signup','v-done','v-approve','v-unsub','v-result'].forEach((v) => { $(v).hidden = v !== id; });
+const show = (id) => ['v-signup','v-done','v-unsub','v-result'].forEach((v) => { $(v).hidden = v !== id; });
 const result = (title, text) => { $('result-title').textContent = title; $('result-text').textContent = text; show('v-result'); };
 async function call(body) {
   const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -111,13 +105,13 @@ wire('f-signup', 'signup-err', async () => {
 
 const q = new URLSearchParams(location.search);
 if (q.get('approve')) {
-  show('v-approve');
-  wire('f-approve', 'approve-err', async () => {
-    const { data } = await call({ action: 'approve', token: q.get('approve') });
-    if (!data.ok) return 'This approval link is not valid.';
-    if (data.already) result('Already handled', data.name + ' (' + data.email + ') is ' + data.status + '.');
+  // Approving happens as soon as Andreas opens the link from his email.
+  result('Approving…', 'One moment.');
+  call({ action: 'approve', token: q.get('approve') }).then(({ data }) => {
+    if (!data.ok) result('Link not valid', 'This approval link is not valid.');
+    else if (data.already) result('Already handled', data.name + ' (' + data.email + ') is ' + data.status + '.');
     else result('Approved', data.name + ' (' + data.email + ') now gets the daily email.');
-  });
+  }).catch(() => result('Could not reach the server', 'Check your connection and reload this page.'));
 } else if (q.get('unsubscribe')) {
   show('v-unsub');
   wire('f-unsub', 'unsub-err', async () => {
